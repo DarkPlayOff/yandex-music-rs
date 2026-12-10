@@ -71,7 +71,7 @@ pub fn create_file_info_batch_sign(
     (timestamp, sign)
 }
 
-fn url_encode(input: String) -> String {
+pub(crate) fn url_encode(input: String) -> String {
     let mut output = String::with_capacity(input.len() * 3);
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
 

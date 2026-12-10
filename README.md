@@ -12,6 +12,22 @@ A wrapper around the [Yandex Music API](https://music.yandex.ru) in Rust. Made e
 cargo add yandex-music
 ```
 
+The `ynison` feature adds remote control of the player state (pause, next/previous track,
+volume) over the WebSocket protocol used by the web player:
+
+```bash
+cargo add yandex-music --features ynison
+```
+
+It takes part in the account's shared player session: a device can publish its own
+queue and status (player) and drive whichever device is active (remote controller),
+and `capabilities` picks the roles. Choosing media stays a separate API, the session
+only shares player state. See `examples/ynison.rs` for a runnable CLI:
+
+```bash
+cargo run --features ynison --example ynison
+```
+
 ## Usage
 
 ```rust

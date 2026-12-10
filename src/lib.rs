@@ -8,6 +8,8 @@ pub mod api;
 pub mod client;
 pub mod error;
 pub mod model;
+#[cfg(feature = "ynison")]
+pub mod ynison;
 
 pub const API_PATH: &str = "https://api.music.yandex.net:443/";
 pub const DEFAULT_CLIENT_ID: &str = "YandexMusicAndroid/24023621";

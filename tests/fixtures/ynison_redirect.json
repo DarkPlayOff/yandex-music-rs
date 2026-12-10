@@ -1,0 +1,9 @@
+{
+  "host": "node.ynison.music.yandex.ru",
+  "redirect_ticket": "jwt:1:eyJhbGciOiJIUzI1NiJ9.Ur7PSYEZkdZPEuxR43J5OC4djyF6ef8H.qRJ9rJ-cyxeRnlfin1UOxw",
+  "session_id": "4556503656966135693",
+  "keep_alive_params": {
+    "keep_alive_time_seconds": 60,
+    "keep_alive_timeout_seconds": 30
+  }
+}

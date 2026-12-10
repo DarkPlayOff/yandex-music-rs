@@ -1,0 +1,176 @@
+{
+  "devices": [
+    {
+      "info": {
+        "device_id": "fedbbdef531051e5",
+        "title": "Music Desktop App",
+        "type": "WEB_DESKTOP",
+        "app_name": "Desktop",
+        "app_version": ""
+      },
+      "volume": 0.42,
+      "capabilities": {
+        "can_be_player": true,
+        "can_be_remote_controller": false,
+        "volume_granularity": 16
+      },
+      "session": {
+        "id": "2693367455940264927"
+      },
+      "is_offline": false,
+      "volume_info": {
+        "volume": 0.42,
+        "version": {
+          "device_id": "fedbbdef531051e5",
+          "version": "3677291639",
+          "timestamp_ms": "1487519967111"
+        }
+      }
+    },
+    {
+      "info": {
+        "device_id": "944a65ad9697affe",
+        "title": "samsung SM-G991B",
+        "type": "ANDROID",
+        "app_name": "Yandex Music",
+        "app_version": ""
+      },
+      "volume": 0.65,
+      "capabilities": {
+        "can_be_player": true,
+        "can_be_remote_controller": true,
+        "volume_granularity": 100
+      },
+      "session": {
+        "id": "7699494674668164521"
+      },
+      "is_offline": false,
+      "volume_info": {
+        "volume": 0.65,
+        "version": {
+          "device_id": "944a65ad9697affe",
+          "version": "9537753419",
+          "timestamp_ms": "1049000663447"
+        }
+      }
+    },
+    {
+      "info": {
+        "device_id": "01c71566226cd425",
+        "title": "iPad Air",
+        "type": "IOS",
+        "app_name": "Yandex Music",
+        "app_version": ""
+      },
+      "volume": 0.3,
+      "capabilities": {
+        "can_be_player": true,
+        "can_be_remote_controller": true,
+        "volume_granularity": 100
+      },
+      "session": {
+        "id": "4906825119305242763"
+      },
+      "is_offline": false,
+      "volume_info": {
+        "volume": 0.3,
+        "version": {
+          "device_id": "01c71566226cd425",
+          "version": "2807437257",
+          "timestamp_ms": "1708015232427"
+        }
+      }
+    },
+    {
+      "info": {
+        "device_id": "afda61a1eb54d87e",
+        "title": "Samsung TV",
+        "type": "WEB_TV",
+        "app_name": "Yandex Music",
+        "app_version": ""
+      },
+      "volume": 0.55,
+      "capabilities": {
+        "can_be_player": true,
+        "can_be_remote_controller": false,
+        "volume_granularity": 16
+      },
+      "session": {
+        "id": "7820007950599821665"
+      },
+      "is_offline": false,
+      "volume_info": {
+        "volume": 0.55,
+        "version": {
+          "device_id": "afda61a1eb54d87e",
+          "version": "5878093023",
+          "timestamp_ms": "1128204387934"
+        }
+      }
+    },
+    {
+      "info": {
+        "device_id": "a922c9bcb24e38eb",
+        "title": "Станция Миди",
+        "type": "SMART_SPEAKER",
+        "app_name": "Yandex Music",
+        "app_version": ""
+      },
+      "volume": 0.25,
+      "capabilities": {
+        "can_be_player": true,
+        "can_be_remote_controller": false,
+        "volume_granularity": 16
+      },
+      "session": {
+        "id": "2630854751188063349"
+      },
+      "is_offline": false,
+      "volume_info": {
+        "volume": 0.25,
+        "version": {
+          "device_id": "a922c9bcb24e38eb",
+          "version": "2387359895",
+          "timestamp_ms": "1348752994798"
+        }
+      }
+    }
+  ],
+  "player_state": {
+    "status": {
+      "progress_ms": "0",
+      "duration_ms": "0",
+      "paused": true,
+      "playback_speed": 1.0,
+      "version": {
+        "device_id": "server",
+        "version": "0",
+        "timestamp_ms": "0"
+      }
+    },
+    "player_queue": {
+      "entity_id": "user:onyourwave",
+      "entity_type": "RADIO",
+      "queue": {
+        "wave_queue": {
+          "live_playable_index": 0,
+          "entity_options": {}
+        }
+      },
+      "current_playable_index": -1,
+      "playable_list": [],
+      "options": {
+        "repeat_mode": "NONE"
+      },
+      "version": {
+        "device_id": "fedbbdef531051e5",
+        "version": "8785184943",
+        "timestamp_ms": "1190871099203"
+      },
+      "entity_context": "BASED_ON_ENTITY_BY_DEFAULT",
+      "from_optional": ""
+    }
+  },
+  "rid": "9712f584-c5c1-4a7c-a2e2-029ac5d557ff",
+  "timestamp_ms": "1430676754066"
+}
