@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::marker::PhantomData;
 
 use reqwest::header::HeaderMap;
-use serde::{de::DeserializeOwned, Serialize};
+use serde::{de::DeserializeOwned, de::IgnoredAny, Serialize};
 use serde_json::Value;
 
 use crate::{
@@ -148,7 +148,7 @@ where
     let status_code = response.status();
 
     if !status_code.is_success() {
-        if let Ok(res) = response.json::<Response>().await {
+        if let Ok(res) = response.json::<Response<IgnoredAny>>().await {
             if let Some(err) = res.error {
                 return Err(err.into());
             }
@@ -162,22 +162,20 @@ where
         });
     }
 
-    let response: Response = response.json().await?;
+    let response: Response<T> = response.json().await?;
 
     if let Some(error) = response.error {
         return Err(error.into());
     }
 
-    let result = response
+    response
         .result
         .ok_or_else(|| ClientError::YandexMusicError {
             error: YandexMusicError {
                 name: "MissingResult".to_string(),
                 message: Some("API response contains no result".to_string()),
             },
-        })?;
-
-    Ok(serde_json::from_value(result)?)
+        })
 }
 
 pub(crate) async fn send_request_unit<P>(
@@ -230,7 +228,7 @@ where
         });
     }
 
-    let response: Response = response.json().await?;
+    let response: Response<IgnoredAny> = response.json().await?;
 
     if let Some(error) = response.error {
         return Err(error.into());
@@ -288,4 +286,36 @@ where
     }
 
     Ok(response.json::<T>().await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Response;
+    use crate::model::track::TrackMajor;
+
+    /// The success path parses `result` straight into the target type, in one pass.
+    #[test]
+    fn response_result_deserializes_directly() {
+        let body = r#"{
+            "invocationInfo": {"hostname": "h", "req-id": "r", "exec-duration-millis": 5},
+            "result": [{"id": 1, "name": "A"}]
+        }"#;
+        let response: Response<Vec<TrackMajor>> = serde_json::from_str(body).unwrap();
+
+        assert!(response.error.is_none());
+        let majors = response.result.unwrap();
+        assert_eq!(majors[0].id, "1");
+        assert_eq!(majors[0].name, "A");
+    }
+
+    #[test]
+    fn response_parses_error_without_a_result() {
+        let body = r#"{
+            "invocationInfo": {"hostname": "h", "req-id": "r", "exec-duration-millis": 5},
+            "error": {"name": "NotFound", "message": "no such track"}
+        }"#;
+        let response: Response<serde::de::IgnoredAny> = serde_json::from_str(body).unwrap();
+
+        assert_eq!(response.error.unwrap().name, "NotFound");
+    }
 }

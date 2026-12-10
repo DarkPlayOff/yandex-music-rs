@@ -63,8 +63,9 @@ impl Endpoint for GetFileInfoBatchOptions {
         let transport = if self.is_encrypted { "encraw" } else { "raw" };
 
         let quality = self.quality.to_string();
+        let track_ids = self.track_ids.delimited(",");
         let (ts, sign) = create_file_info_batch_sign(
-            &self.track_ids,
+            &track_ids,
             &quality,
             &self.codecs.concatenated(),
             transport,
@@ -73,7 +74,7 @@ impl Endpoint for GetFileInfoBatchOptions {
         let mut serializer =
             url::form_urlencoded::Serializer::new(String::from("get-file-info/batch?"));
         serializer.append_pair("ts", &ts);
-        serializer.append_pair("trackIds", &self.track_ids.delimited(","));
+        serializer.append_pair("trackIds", &track_ids);
         serializer.append_pair("quality", &quality);
         serializer.append_pair("codecs", &self.codecs.delimited(","));
         serializer.append_pair("transports", transport);

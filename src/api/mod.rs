@@ -51,8 +51,8 @@ where
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Response {
+pub struct Response<T = Value> {
     pub invocation_info: InvocationInfo,
-    pub result: Option<Value>,
+    pub result: Option<T>,
     pub error: Option<YandexMusicError>,
 }

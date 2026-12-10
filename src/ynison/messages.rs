@@ -48,21 +48,23 @@ fn random_u64() -> u64 {
 /// ### Returns
 /// * `String` - The request id.
 pub fn request_id() -> String {
+    use std::fmt::Write;
+
     let mut bytes = [0u8; 16];
     bytes[..8].copy_from_slice(&random_u64().to_be_bytes());
     bytes[8..].copy_from_slice(&random_u64().to_be_bytes());
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
 
-    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-    format!(
-        "{}-{}-{}-{}-{}",
-        &hex[0..8],
-        &hex[8..12],
-        &hex[12..16],
-        &hex[16..20],
-        &hex[20..32]
-    )
+    // 36 chars: 32 hex digits plus four dashes, written in one pass.
+    let mut id = String::with_capacity(36);
+    for (i, byte) in bytes.iter().enumerate() {
+        if i == 4 || i == 6 || i == 8 || i == 10 {
+            id.push('-');
+        }
+        let _ = write!(id, "{byte:02x}");
+    }
+    id
 }
 
 /// Returns a deterministic device id derived from the token, so restarts do not pile up
@@ -382,4 +384,21 @@ pub fn set_volume_request(
         }),
         ..Default::default()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The id is built in one pass; keep the 8-4-4-4-12 UUID shape and its version.
+    #[test]
+    fn request_id_keeps_uuid_shape() {
+        let id = request_id();
+        assert_eq!(id.len(), 36);
+        let dashes: Vec<usize> = id.match_indices('-').map(|(i, _)| i).collect();
+        assert_eq!(dashes, vec![8, 13, 18, 23]);
+        assert_eq!(id.as_bytes()[14], b'4');
+        assert!(id.bytes().all(|b| b == b'-' || b.is_ascii_hexdigit()));
+        assert_ne!(request_id(), id);
+    }
 }
