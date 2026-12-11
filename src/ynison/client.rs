@@ -983,14 +983,22 @@ mod tests {
 
         client
             .inner
-            .dispatch(r#"{"rid": "rid-1", "devices": []}"#, &mut None, &mut attempt)
+            .dispatch(
+                r#"{"rid": "rid-1", "devices": []}"#,
+                &mut None,
+                &mut attempt,
+            )
             .unwrap();
         assert!(!frames.has_changed().unwrap());
         assert_eq!(attempt, 5, "an echo does not count as a live frame");
 
         client
             .inner
-            .dispatch(r#"{"rid": "rid-2", "devices": []}"#, &mut None, &mut attempt)
+            .dispatch(
+                r#"{"rid": "rid-2", "devices": []}"#,
+                &mut None,
+                &mut attempt,
+            )
             .unwrap();
         assert!(frames.has_changed().unwrap());
         assert_eq!(attempt, 0, "a live frame resets the reconnect counter");
