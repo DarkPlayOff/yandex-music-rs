@@ -12,6 +12,9 @@ pub mod model;
 pub mod ynison;
 
 pub const API_PATH: &str = "https://api.music.yandex.net:443/";
+/// Legacy API host. `API_PATH` points at the `.net` host, but a few endpoints
+/// (history, plays, likes lists) only exist on `.ru`.
+pub const API_RU_PATH: &str = "https://api.music.yandex.ru/";
 pub const DEFAULT_CLIENT_ID: &str = "YandexMusicAndroid/24023621";
 
 /// A client to interact with the Yandex Music API.

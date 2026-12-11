@@ -1,6 +1,7 @@
 use std::borrow::Cow;
+use std::time::Duration;
 
-use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, AUTHORIZATION};
 
 use crate::{error::ClientError, YandexMusicClient, DEFAULT_CLIENT_ID};
 
@@ -14,6 +15,16 @@ pub struct ClientBuilder<'a> {
     proxy: Option<reqwest::Proxy>,
     /// Custom reqwest client (overrides other options if provided)
     custom_client: Option<reqwest::Client>,
+    /// Default request headers, applied before the auth headers.
+    headers: HeaderMap,
+    /// User agent override.
+    user_agent: Option<String>,
+    /// Total request timeout.
+    timeout: Option<Duration>,
+    /// Connection timeout.
+    connect_timeout: Option<Duration>,
+    /// Per-read stall timeout.
+    read_timeout: Option<Duration>,
 }
 
 impl<'a> ClientBuilder<'a> {
@@ -24,6 +35,11 @@ impl<'a> ClientBuilder<'a> {
             client_id: Cow::Borrowed(DEFAULT_CLIENT_ID),
             proxy: None,
             custom_client: None,
+            headers: HeaderMap::new(),
+            user_agent: None,
+            timeout: None,
+            connect_timeout: None,
+            read_timeout: None,
         }
     }
 
@@ -36,6 +52,36 @@ impl<'a> ClientBuilder<'a> {
     /// Set a proxy for the client.
     pub fn proxy(mut self, proxy: reqwest::Proxy) -> Self {
         self.proxy = Some(proxy);
+        self
+    }
+
+    /// Add a default header sent with every request.
+    pub fn header(mut self, name: HeaderName, value: HeaderValue) -> Self {
+        self.headers.insert(name, value);
+        self
+    }
+
+    /// Override the user agent.
+    pub fn user_agent(mut self, user_agent: impl Into<String>) -> Self {
+        self.user_agent = Some(user_agent.into());
+        self
+    }
+
+    /// Total request timeout.
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = Some(timeout);
+        self
+    }
+
+    /// Connection timeout.
+    pub fn connect_timeout(mut self, timeout: Duration) -> Self {
+        self.connect_timeout = Some(timeout);
+        self
+    }
+
+    /// Per-read stall timeout (reqwest read timeout).
+    pub fn read_timeout(mut self, timeout: Duration) -> Self {
+        self.read_timeout = Some(timeout);
         self
     }
 
@@ -52,7 +98,7 @@ impl<'a> ClientBuilder<'a> {
             return Ok(YandexMusicClient::from_client(client));
         }
 
-        let mut headers = HeaderMap::with_capacity(2);
+        let mut headers = self.headers;
 
         headers.insert(
             AUTHORIZATION,
@@ -68,6 +114,18 @@ impl<'a> ClientBuilder<'a> {
 
         if let Some(proxy) = self.proxy {
             builder = builder.proxy(proxy);
+        }
+        if let Some(user_agent) = self.user_agent {
+            builder = builder.user_agent(user_agent);
+        }
+        if let Some(timeout) = self.timeout {
+            builder = builder.timeout(timeout);
+        }
+        if let Some(timeout) = self.connect_timeout {
+            builder = builder.connect_timeout(timeout);
+        }
+        if let Some(timeout) = self.read_timeout {
+            builder = builder.read_timeout(timeout);
         }
 
         let client = builder.build()?;
