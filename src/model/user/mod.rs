@@ -11,5 +11,5 @@ pub struct User {
     pub sex: Option<String>,
     pub verified: Option<bool>,
     #[serde(default)]
-    pub regions: Vec<u32>, 
+    pub regions: Vec<u32>,
 }

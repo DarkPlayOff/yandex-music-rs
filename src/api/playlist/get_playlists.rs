@@ -98,4 +98,94 @@ impl YandexMusicClient {
     ) -> Result<Vec<Playlist>, crate::ClientError> {
         self.request(options).await
     }
+
+    /// Kinds out of `kinds` whose playlist already contains `track_id`.
+    ///
+    /// One request with id-only tracks; the album suffix on `track_id` is
+    /// ignored, as are playlists that come back without a track list.
+    ///
+    /// Raw JSON on purpose: the typed [`Playlist`] untagged tracks variant
+    /// fails the whole playlist if one entry is shaped differently, and a
+    /// missed id would surface as a wrong checkmark in the caller.
+    pub async fn get_playlists_containing_track(
+        &self,
+        user_id: u64,
+        kinds: &[u32],
+        track_id: &str,
+    ) -> Result<Vec<u32>, crate::ClientError> {
+        if kinds.is_empty() {
+            return Ok(Vec::new());
+        }
+        let options = GetPlaylistsOptions::new(user_id)
+            .kinds(kinds.iter().copied())
+            .with_tracks(true)
+            .rich_tracks(false);
+        let url = format!("{}{}", crate::API_RU_PATH, options.path());
+        let body: serde_json::Value = crate::client::retry::with_retry(|| {
+            self.request_direct_with_url(url.clone(), &options)
+        })
+        .await?;
+        Ok(containing_kinds(&body, track_id))
+    }
+}
+
+/// Numeric id of a playlist track entry, which arrives either as
+/// `{"id": 123, ...}` (id-only) or as a bare number.
+fn track_entry_id(entry: &serde_json::Value) -> Option<String> {
+    let id = entry.get("id").unwrap_or(entry);
+    match id {
+        serde_json::Value::Number(n) => Some(n.to_string()),
+        serde_json::Value::String(s) => Some(s.clone()),
+        _ => None,
+    }
+}
+
+/// Kinds of the playlists in a `/playlists?richTracks=false` response that
+/// contain `track_id` (by base id). Entries without a track list are skipped,
+/// not guessed.
+fn containing_kinds(body: &serde_json::Value, track_id: &str) -> Vec<u32> {
+    use crate::model::track::CleanId;
+
+    let wanted = track_id.to_base_id();
+    body["result"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|playlist| {
+            let kind = playlist["kind"].as_u64()? as u32;
+            let has_track = playlist["tracks"].as_array().is_some_and(|tracks| {
+                tracks.iter().any(|track| {
+                    track_entry_id(track)
+                        .as_deref()
+                        .is_some_and(|id| id.to_base_id() == wanted)
+                })
+            });
+            has_track.then_some(kind)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::containing_kinds;
+    use serde_json::json;
+
+    #[test]
+    fn containing_kinds_finds_playlists_by_base_track_id() {
+        // Shape of `/playlists?withTracks=true&richTracks=false`: tracks are
+        // id-only entries, and a playlist without tracks must not match.
+        let body = json!({"result": [
+            {"kind": 1000, "tracks": [{"id": 42, "timestamp": "2026-01-01T00:00:00+00:00"}]},
+            {"kind": 1001, "tracks": [{"id": "7"}, {"id": "42"}]},
+            {"kind": 1002, "tracks": []},
+            {"kind": 1003},
+            {"kind": 1004, "tracks": [{"id": 421}]},
+            {"kind": 1005, "tracks": [42]},
+        ]});
+
+        assert_eq!(containing_kinds(&body, "42"), [1000, 1001, 1005]);
+        assert_eq!(containing_kinds(&body, "42:2"), [1000, 1001, 1005]);
+        assert!(containing_kinds(&json!({"result": []}), "42").is_empty());
+        assert!(containing_kinds(&json!({"error": "unauthorized"}), "42").is_empty());
+    }
 }

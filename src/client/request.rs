@@ -149,7 +149,8 @@ where
 
     if !status_code.is_success() {
         if let Ok(res) = response.json::<Response<IgnoredAny>>().await {
-            if let Some(err) = res.error {
+            if let Some(mut err) = res.error {
+                err.status = Some(status_code.as_u16());
                 return Err(err.into());
             }
         }
@@ -158,6 +159,7 @@ where
             error: YandexMusicError {
                 name: "RequestFailed".to_string(),
                 message: Some(format!("Request failed with status code: {status_code}")),
+                status: Some(status_code.as_u16()),
             },
         });
     }
@@ -174,6 +176,7 @@ where
             error: YandexMusicError {
                 name: "MissingResult".to_string(),
                 message: Some("API response contains no result".to_string()),
+                status: None,
             },
         })
 }
@@ -215,7 +218,8 @@ where
 
     if !status_code.is_success() {
         if let Ok(res) = response.json::<Response>().await {
-            if let Some(err) = res.error {
+            if let Some(mut err) = res.error {
+                err.status = Some(status_code.as_u16());
                 return Err(err.into());
             }
         }
@@ -224,6 +228,7 @@ where
             error: YandexMusicError {
                 name: "RequestFailed".to_string(),
                 message: Some(format!("Request failed with status code: {status_code}")),
+                status: Some(status_code.as_u16()),
             },
         });
     }
@@ -281,6 +286,7 @@ where
             error: YandexMusicError {
                 name: "RequestFailed".to_string(),
                 message: Some(format!("Request failed with status code: {status_code}")),
+                status: Some(status_code.as_u16()),
             },
         });
     }

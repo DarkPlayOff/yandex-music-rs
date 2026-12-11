@@ -47,3 +47,21 @@ pub struct SessionWave {
     pub seeds: Vec<String>,
     pub station_id: String,
 }
+
+impl Session {
+    /// Station the session reports feedback to.
+    pub fn station_id(&self) -> &str {
+        self.radio_session_id
+            .as_deref()
+            .or_else(|| self.wave.as_ref().map(|wave| wave.station_id.as_str()))
+            .unwrap_or("user:onyourwave")
+    }
+
+    /// The `from` source of the session, used when reporting feedback.
+    pub fn source_id(&self) -> &str {
+        self.wave
+            .as_ref()
+            .map(|wave| wave.id_for_from.as_str())
+            .unwrap_or("rotor")
+    }
+}

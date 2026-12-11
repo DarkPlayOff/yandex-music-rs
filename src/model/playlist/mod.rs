@@ -58,3 +58,37 @@ pub enum PlaylistTracks {
     WithInfo(Vec<TrackWithInfo>),
     Partial(Vec<PartialTrack>),
 }
+
+impl PlaylistTracks {
+    /// Track entity ids (`"id"` or `"id:album"`) in playlist order, without
+    /// fetching any full track models.
+    pub fn track_ids(&self) -> Vec<String> {
+        match self {
+            PlaylistTracks::Full(tracks) => tracks
+                .iter()
+                .map(|t| {
+                    t.albums
+                        .first()
+                        .and_then(|a| a.id)
+                        .map_or_else(|| t.id.clone(), |album| format!("{}:{}", t.id, album))
+                })
+                .collect(),
+            PlaylistTracks::WithInfo(tracks) => tracks
+                .iter()
+                .map(|t| {
+                    t.track.albums.first().and_then(|a| a.id).map_or_else(
+                        || t.track.id.clone(),
+                        |album| format!("{}:{}", t.track.id, album),
+                    )
+                })
+                .collect(),
+            PlaylistTracks::Partial(tracks) => tracks
+                .iter()
+                .map(|t| match t.album_id {
+                    Some(album) => format!("{}:{}", t.id, album),
+                    None => t.id.clone(),
+                })
+                .collect(),
+        }
+    }
+}

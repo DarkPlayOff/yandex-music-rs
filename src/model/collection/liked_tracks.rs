@@ -14,7 +14,10 @@ pub struct LikedTracksCollection {
 #[derive(Debug, PartialEq, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LikedTrack {
+    #[serde(deserialize_with = "crate::model::utils::number_to_string")]
     pub track_id: String,
+    #[serde(default)]
+    #[serde(deserialize_with = "crate::model::utils::opt_number_to_string")]
     pub album_id: Option<String>,
     pub timestamp: DateTime<Utc>,
 }

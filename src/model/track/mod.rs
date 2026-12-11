@@ -1,8 +1,13 @@
 pub mod cover;
 pub mod custom_wave;
+pub mod entity_id;
+pub mod history;
 pub mod label;
 pub mod similar_tracks;
 pub mod supplement;
+
+pub use entity_id::{like_entity_id, CleanId};
+pub use history::{restore_play_order, unique_track_ids};
 
 use std::time::Duration;
 
@@ -141,6 +146,7 @@ pub struct TrackShort {
     pub id: String,
     #[serde(default)]
     #[serde(deserialize_with = "crate::model::utils::opt_number_to_string")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub album_id: Option<String>,
 }
 

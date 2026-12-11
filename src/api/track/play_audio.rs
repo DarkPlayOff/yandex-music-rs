@@ -1,6 +1,4 @@
-use crate::{
-    api::Endpoint, client::request::RequestOptions, YandexMusicClient,
-};
+use crate::{api::Endpoint, client::request::RequestOptions, YandexMusicClient};
 use chrono::{DateTime, Utc};
 use reqwest::Method;
 use std::borrow::Cow;
@@ -103,10 +101,7 @@ impl Endpoint for PlayAudioOptions {
 
 impl YandexMusicClient {
     /// Send sending the current state of the track being listened to.
-    pub async fn play_audio(
-        &self,
-        options: &PlayAudioOptions,
-    ) -> Result<(), crate::ClientError> {
+    pub async fn play_audio(&self, options: &PlayAudioOptions) -> Result<(), crate::ClientError> {
         self.request(options).await
     }
 }

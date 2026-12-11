@@ -46,6 +46,7 @@ impl YandexMusicClient {
                 error: YandexMusicError {
                     name: "InvalidValue".to_string(),
                     message: Some("isWizardPassed is not a boolean".to_string()),
+                    status: None,
                 },
             })
     }

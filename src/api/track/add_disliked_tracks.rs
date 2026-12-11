@@ -61,6 +61,7 @@ impl YandexMusicClient {
                 error: YandexMusicError {
                     name: "InvalidValue".to_string(),
                     message: Some("Revision is not an integer".to_string()),
+                    status: None,
                 },
             })
     }

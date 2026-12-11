@@ -1,4 +1,6 @@
+pub mod add_liked_playlist;
 pub mod change_playlist_visibility;
+pub mod change_relative;
 pub mod create_playlist;
 pub mod delete_playlist;
 pub mod get_all_playlists;
@@ -7,6 +9,6 @@ pub mod get_playlists;
 pub mod get_recommendations;
 pub mod get_tagged_playlists;
 pub mod modify_playlist;
-pub mod rename_playlist;
-pub mod add_liked_playlist;
 pub mod remove_liked_playlist;
+pub mod rename_playlist;
+pub mod tracks;

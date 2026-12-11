@@ -22,6 +22,8 @@ pub struct CreateSessionOptions {
     pub include_wave_model: bool,
     /// Whether the session is interactive.
     pub interactive: bool,
+    /// Ask the rotor for fewer AI-generated tracks.
+    pub ai_content_reduction: bool,
 }
 
 impl CreateSessionOptions {
@@ -36,6 +38,7 @@ impl CreateSessionOptions {
             include_tracks_in_response: true,
             include_wave_model: true,
             interactive: false,
+            ai_content_reduction: false,
         }
     }
 
@@ -62,6 +65,11 @@ impl CreateSessionOptions {
         self.interactive = interactive;
         self
     }
+
+    pub fn ai_content_reduction(mut self, enabled: bool) -> Self {
+        self.ai_content_reduction = enabled;
+        self
+    }
 }
 
 impl Endpoint for CreateSessionOptions {
@@ -73,13 +81,17 @@ impl Endpoint for CreateSessionOptions {
     }
 
     fn options(&self) -> RequestOptions<Self::Options> {
-        RequestOptions::default().with_json_data(serde_json::json!({
+        let options = RequestOptions::default().with_json_data(serde_json::json!({
             "seeds": self.seeds,
             "queue": self.queue,
             "includeTracksInResponse": self.include_tracks_in_response,
             "includeWaveModel": self.include_wave_model,
             "interactive": self.interactive,
-        }))
+        }));
+        match super::ai_content_reduction_headers(self.ai_content_reduction) {
+            Some(headers) => options.with_headers(headers),
+            None => options,
+        }
     }
 }
 

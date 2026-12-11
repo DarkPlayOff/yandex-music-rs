@@ -14,6 +14,8 @@ pub struct GetSessionTracksOptions {
     pub queue: Vec<String>,
     /// Additional feedback for the session.
     pub feedbacks: Vec<StationFeedback>,
+    /// Ask the rotor for fewer AI-generated tracks.
+    pub ai_content_reduction: bool,
 }
 
 impl GetSessionTracksOptions {
@@ -26,7 +28,13 @@ impl GetSessionTracksOptions {
             session_id: session_id.into(),
             queue: queue.into_iter().map(Into::into).collect(),
             feedbacks: Vec::new(),
+            ai_content_reduction: false,
         }
+    }
+
+    pub fn ai_content_reduction(mut self, enabled: bool) -> Self {
+        self.ai_content_reduction = enabled;
+        self
     }
 
     pub fn feedbacks<I>(mut self, feedbacks: I) -> Self
@@ -47,10 +55,14 @@ impl Endpoint for GetSessionTracksOptions {
     }
 
     fn options(&self) -> RequestOptions<Self::Options> {
-        RequestOptions::default().with_json_data(serde_json::json!({
+        let options = RequestOptions::default().with_json_data(serde_json::json!({
             "queue": self.queue,
             "feedbacks": self.feedbacks
-        }))
+        }));
+        match super::ai_content_reduction_headers(self.ai_content_reduction) {
+            Some(headers) => options.with_headers(headers),
+            None => options,
+        }
     }
 }
 

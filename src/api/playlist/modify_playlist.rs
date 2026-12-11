@@ -52,10 +52,8 @@ impl Endpoint for ModifyPlaylistOptions {
         })
         .to_string();
 
-        RequestOptions::default().with_form_data([
-            ("diff", diff_str),
-            ("revision", self.revision.to_string()),
-        ])
+        RequestOptions::default()
+            .with_form_data([("diff", diff_str), ("revision", self.revision.to_string())])
     }
 }
 
@@ -67,10 +65,39 @@ impl YandexMusicClient {
     ///
     /// ### Returns
     /// * `Result<Playlist, ClientError>` - The updated playlist or an error if the request fails.
+    ///
+    /// A stale revision comes back as a `PreconditionFailed` error; callers
+    /// that want to refetch and retry should use
+    /// [`change_relative`](YandexMusicClient::change_relative) instead, which
+    /// reports it as [`PlaylistChange::Stale`].
     pub async fn modify_playlist(
         &self,
         options: &ModifyPlaylistOptions,
     ) -> Result<Playlist, crate::ClientError> {
-        self.request(options).await
+        use super::change_relative::{ChangeRelativeOptions, PlaylistChange};
+
+        let change = ChangeRelativeOptions::new(
+            options.user_id,
+            options.kind,
+            options.diff.clone(),
+            options.revision,
+        );
+        match self.change_relative(&change).await? {
+            PlaylistChange::Applied(Some(playlist)) => Ok(playlist),
+            PlaylistChange::Applied(None) => Err(crate::error::ClientError::YandexMusicError {
+                error: crate::error::YandexMusicError {
+                    name: "MissingResult".to_string(),
+                    message: Some("API response contains no playlist".to_string()),
+                    status: None,
+                },
+            }),
+            PlaylistChange::Stale => Err(crate::error::ClientError::YandexMusicError {
+                error: crate::error::YandexMusicError {
+                    name: "PreconditionFailed".to_string(),
+                    message: Some("playlist revision is stale (HTTP 412)".to_string()),
+                    status: None,
+                },
+            }),
+        }
     }
 }

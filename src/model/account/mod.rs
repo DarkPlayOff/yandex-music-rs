@@ -1,3 +1,4 @@
+pub mod about;
 pub mod promo_code;
 pub mod settings;
 pub mod status;

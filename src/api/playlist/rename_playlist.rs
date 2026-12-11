@@ -3,8 +3,7 @@ use std::borrow::Cow;
 use reqwest::Method;
 
 use crate::{
-    api::Endpoint, client::request::RequestOptions, model::playlist::Playlist,
-    YandexMusicClient,
+    api::Endpoint, client::request::RequestOptions, model::playlist::Playlist, YandexMusicClient,
 };
 
 /// Request for renaming a playlist.
@@ -37,8 +36,7 @@ impl Endpoint for RenamePlaylistOptions {
     }
 
     fn options(&self) -> RequestOptions<Self::Options> {
-        RequestOptions::default()
-            .with_form_data([("value", self.value.clone())])
+        RequestOptions::default().with_form_data([("value", self.value.clone())])
     }
 }
 

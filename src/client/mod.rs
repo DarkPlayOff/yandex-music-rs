@@ -2,6 +2,7 @@
 
 pub mod builder;
 pub mod request;
+pub mod retry;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;

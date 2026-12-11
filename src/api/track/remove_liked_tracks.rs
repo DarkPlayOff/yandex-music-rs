@@ -37,8 +37,7 @@ impl Endpoint for RemoveLikedTracksOptions {
     }
 
     fn options(&self) -> RequestOptions<Self::Options> {
-        RequestOptions::default()
-            .with_form_data([("track-ids", self.track_ids.join(","))])
+        RequestOptions::default().with_form_data([("track-ids", self.track_ids.join(","))])
     }
 }
 
@@ -56,13 +55,15 @@ impl YandexMusicClient {
     ) -> Result<u64, crate::ClientError> {
         let mut response = self.request::<Value, _>(options).await?;
 
-        response["revision"].take().as_u64().ok_or(
-            ClientError::YandexMusicError {
+        response["revision"]
+            .take()
+            .as_u64()
+            .ok_or(ClientError::YandexMusicError {
                 error: YandexMusicError {
                     name: "InvalidValue".to_string(),
                     message: Some("Revision is not an integer".to_string()),
+                    status: None,
                 },
-            },
-        )
+            })
     }
 }

@@ -11,4 +11,4 @@ pub mod rotor;
 pub mod search;
 pub mod track;
 pub mod user;
-mod utils;
+pub(crate) mod utils;

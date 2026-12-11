@@ -1,11 +1,7 @@
 use reqwest::Method;
 use std::borrow::Cow;
 
-use crate::{
-    api::Endpoint,
-    client::request::RequestOptions,
-    YandexMusicClient,
-};
+use crate::{api::Endpoint, client::request::RequestOptions, YandexMusicClient};
 
 pub struct RemoveLikedArtistOptions {
     pub user_id: u64,
