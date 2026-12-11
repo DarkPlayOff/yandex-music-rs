@@ -7,25 +7,17 @@ use serde_json::Value;
 #[derive(Debug)]
 pub enum ClientError {
     /// Error during HTTP request
-    RequestError {
-        error: reqwest::Error,
-    },
+    RequestError { error: reqwest::Error },
     /// Error parsing JSON response
-    JsonParseError {
-        error: serde_json::Error,
-    },
+    JsonParseError { error: serde_json::Error },
     /// Error parsing XML response
-    XmlParseError {
-        error: serde_xml_rs::Error,
-    },
+    XmlParseError { error: serde_xml_rs::Error },
     /// Invalid header value
     InvalidHeader {
         error: reqwest::header::InvalidHeaderValue,
     },
     /// An error returned by the Yandex Music API
-    YandexMusicError {
-        error: YandexMusicError,
-    },
+    YandexMusicError { error: YandexMusicError },
 }
 
 /// An error returned by the Yandex Music API.
@@ -33,19 +25,34 @@ pub enum ClientError {
 pub struct YandexMusicError {
     pub name: String,
     pub message: Option<String>,
+    /// HTTP status when the error came from a failed response; `None` for
+    /// errors embedded in a successful response or constructed locally.
+    #[serde(default)]
+    pub status: Option<u16>,
 }
 
 impl Error for YandexMusicError {}
 
 impl Display for YandexMusicError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "name: {}. message: {:?}", self.name, self.message)
+        match self.status {
+            Some(status) => write!(
+                f,
+                "name: {}. message: {:?}. status: {}",
+                self.name, self.message, status
+            ),
+            None => write!(f, "name: {}. message: {:?}", self.name, self.message),
+        }
     }
 }
 
 impl From<Value> for YandexMusicError {
     fn from(value: Value) -> Self {
-        serde_json::from_value(value).unwrap()
+        serde_json::from_value(value).unwrap_or_else(|_| Self {
+            name: "Unknown".to_string(),
+            message: None,
+            status: None,
+        })
     }
 }
 
