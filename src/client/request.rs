@@ -160,6 +160,31 @@ async fn status_error(response: reqwest::Response) -> ClientError {
     }
 }
 
+/// Parses a response body into `T`, tolerating repeated object keys.
+///
+/// Derived deserialization rejects a repeated field name, but the search
+/// aggregation emits whole sections twice (observed for `albums`), which
+/// used to fail every such query with "duplicate field". The direct parse
+/// stays the fast path; on failure the body is retried through `Value`,
+/// where a repeated key keeps its last value — the same dict-first
+/// semantics the Python client gets from `json.loads`. If the retry also
+/// fails, the original (more precise) error is returned.
+async fn parse_response<T>(response: reqwest::Response) -> Result<T, ClientError>
+where
+    T: DeserializeOwned,
+{
+    let body = response.text().await?;
+    match serde_json::from_str::<T>(&body) {
+        Ok(parsed) => Ok(parsed),
+        Err(original) => {
+            match serde_json::from_str::<Value>(&body).map(serde_json::from_value::<T>) {
+                Ok(Ok(parsed)) => Ok(parsed),
+                _ => Err(original.into()),
+            }
+        }
+    }
+}
+
 /// Sends the request and parses the standard `{ result, error }` envelope.
 /// A failed status is an error; a successful one still carries `error` when the
 /// API reports a problem in the body.
@@ -178,7 +203,7 @@ where
         return Err(status_error(response).await);
     }
 
-    let response: Response<T> = response.json().await?;
+    let response: Response<T> = parse_response(response).await?;
     match response.error {
         Some(error) => Err(error.into()),
         None => Ok(response),
@@ -249,12 +274,13 @@ where
         });
     }
 
-    Ok(response.json::<T>().await?)
+    parse_response(response).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::Response;
+    use crate::model::search::Search;
     use crate::model::track::TrackMajor;
 
     /// The success path parses `result` straight into the target type, in one pass.
@@ -374,5 +400,104 @@ mod tests {
             panic!("expected an API error, got {error:?}");
         };
         assert_eq!(error.name, "MissingResult");
+    }
+
+    #[tokio::test]
+    async fn duplicate_field_in_result_is_tolerated() {
+        // The search aggregation repeats the `albums` section; derived
+        // deserialization of `Search` rejects the whole response with
+        // "duplicate field `albums`". The tolerant fallback keeps the
+        // last occurrence, like a JSON object consumer would.
+        let url = serve_once(
+            "200 OK",
+            r#"{"invocationInfo": {"hostname": "h", "req-id": "r", "exec-duration-millis": 5}, "result": {
+                "searchRequestId": "1", "text": "мама",
+                "albums": {"type": "album", "total": 1, "perPage": 1, "order": 0, "results": []},
+                "albums": {"type": "album", "total": 2, "perPage": 1, "order": 0, "results": []},
+                "tracks": {"type": "track", "total": 0, "perPage": 0, "order": 0, "results": []}
+            }}"#,
+        )
+        .await;
+        let search = send_request::<_, Search>(&reqwest::Client::new(), &TestEndpoint, Some(url))
+            .await
+            .expect("duplicate albums section tolerated");
+
+        assert_eq!(search.albums.expect("albums bucket").total, 2);
+    }
+
+    #[tokio::test]
+    async fn duplicate_albums_key_inside_track_is_tolerated() {
+        // The shape seen live in search results: a Track carries `albums`
+        // twice — once after `artists`, once spliced after
+        // `specialAudioResources` (the copies differ: labels degrade to
+        // plain strings, regions/storageDir appear). Last one wins.
+        let url = serve_once(
+            "200 OK",
+            r#"{"invocationInfo": {"hostname": "h", "req-id": "r", "exec-duration-millis": 5}, "result": {
+                "searchRequestId": "1", "text": "мама",
+                "tracks": {"type": "track", "total": 1, "perPage": 1, "order": 0, "results": [{
+                    "id": 111, "realId": 111, "title": "T",
+                    "artists": [{"id": 7, "name": "A"}],
+                    "albums": [{"id": 900, "title": "Alb", "labels": [{"id": 1, "name": "L"}]}],
+                    "specialAudioResources": [],
+                    "albums": [{"id": 900, "title": "Alb", "labels": ["L"], "regions": ["RUSSIA"]}]
+                }]},
+                "albums": {"type": "album", "total": 0, "perPage": 0, "order": 0, "results": []}
+            }}"#,
+        )
+        .await;
+        let search = send_request::<_, Search>(&reqwest::Client::new(), &TestEndpoint, Some(url))
+            .await
+            .expect("duplicate albums inside a track tolerated");
+
+        let tracks = search.tracks.expect("tracks bucket");
+        let album = &tracks.results[0].albums[0];
+        assert_eq!(album.title.as_deref(), Some("Alb"));
+        // Last copy wins, including its extra `regions` field.
+        assert_eq!(album.regions, ["RUSSIA"]);
+    }
+
+    #[tokio::test]
+    async fn duplicate_in_direct_body_is_tolerated() {
+        // send_request_direct (no envelope) goes through the same tolerant
+        // parse: a bare Search body with a repeated `albums` bucket.
+        let url = serve_once(
+            "200 OK",
+            r#"{
+                "searchRequestId": "1", "text": "мама",
+                "albums": {"type": "album", "total": 1, "perPage": 1, "order": 0, "results": []},
+                "albums": {"type": "album", "total": 3, "perPage": 1, "order": 0, "results": []}
+            }"#,
+        )
+        .await;
+        let search =
+            send_request_direct::<_, Search>(&reqwest::Client::new(), &TestEndpoint, Some(url))
+                .await
+                .expect("duplicate in direct body tolerated");
+
+        assert_eq!(search.albums.expect("albums bucket").total, 3);
+    }
+
+    #[tokio::test]
+    async fn non_duplicate_parse_error_is_not_masked() {
+        // A type error must surface as-is: the fallback only engages on
+        // "duplicate field" errors, it does not swallow or rewrite others.
+        let url = serve_once(
+            "200 OK",
+            r#"{"invocationInfo": {"hostname": "h", "req-id": "r", "exec-duration-millis": 5}, "result": {
+                "searchRequestId": "1", "text": "мама",
+                "albums": {"type": "album", "total": "not-a-number", "perPage": 1, "order": 0, "results": []}
+            }}"#,
+        )
+        .await;
+        let error = send_request::<_, Search>(&reqwest::Client::new(), &TestEndpoint, Some(url))
+            .await
+            .unwrap_err();
+
+        let debug = format!("{error:?}");
+        assert!(
+            debug.contains("invalid type"),
+            "original parse error should surface, got: {debug}"
+        );
     }
 }
