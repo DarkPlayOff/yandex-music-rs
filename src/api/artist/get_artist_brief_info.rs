@@ -40,3 +40,17 @@ impl YandexMusicClient {
         self.request(options).await
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn brief_info_stats_deserialize() {
+        let json = r#"{"stats":{"lastMonthListeners":123456,"lastMonthListenersDelta":7}}"#;
+        let info: BriefInfo = serde_json::from_str(json).unwrap();
+        let stats = info.stats.unwrap();
+        assert_eq!(stats.last_month_listeners, 123456);
+        assert_eq!(stats.last_month_listeners_delta, Some(7));
+    }
+}
