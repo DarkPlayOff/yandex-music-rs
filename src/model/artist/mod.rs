@@ -140,6 +140,26 @@ pub struct BandlinkLink {
 
 #[derive(Debug, PartialEq, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BriefInfo {
+    pub artist: Option<Artist>,
+    pub stats: Option<Stats>,
+    #[serde(default)]
+    pub popular_tracks: Vec<Track>,
+    #[serde(default)]
+    pub similar_artists: Vec<Artist>,
+    #[serde(default)]
+    pub albums: Vec<Album>,
+}
+
+#[derive(Debug, PartialEq, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stats {
+    pub last_month_listeners: u32,
+    pub last_month_listeners_delta: Option<i32>,
+}
+
+#[derive(Debug, PartialEq, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ArtistCounts {
     pub tracks: u32,
     pub direct_albums: u32,
